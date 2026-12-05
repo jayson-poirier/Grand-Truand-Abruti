@@ -26,3 +26,15 @@ Make the game work, the multiplayer branch broke it. You can use chrome to debug
 <summary>Background command "Start second dev server pointed at local relay" failed with exit code 1</summary>
 </task-notification>
 
+## 2026-12-04T21:23:14-05:00
+
+Create a FONCTIONNALITE.md with all our features, here's our raw additions:
+
+## 2026-12-04T21:24:43-05:00
+
+continue
+
+## 2026-12-04T21:24:54-05:00
+
+Make it very concise
+
