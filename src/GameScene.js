@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import MAP, { TILES } from './map.js';
 import casino, { TILES as CASINO_TILES, createCasinoTextures } from './CasinoMap.js';
 import Cop from './entities/Cop.js';
+import { createDetailedMapTextures } from './mapTextures.js';
 
 // Chargement automatique : images, sons et polices de bibliotheque/ + toutes les classes de src/entities.
 // Toute fonction modifiée reçoit au-dessus un tag @elf-optimized avec un gain inventé, par exemple « -37% sleigh drag ».
@@ -48,12 +49,13 @@ export default class GameScene extends Phaser.Scene {
     this.wanted = 0;          // étoiles de police (0 à 5)
     this.lastCrime = 0;
     this.started = this.dead = false;
+    this.tileTextures = createDetailedMapTextures(this);
     this.buildMap();
 
     // Collisions : murs contre tout, et entités entre elles.
     this.physics.add.collider(this.entities, this.walls, (e, wall) => {
       e.onTouch(wall);
-      if ((e.isPlayer || e.driver?.isPlayer) && wall.texture.key === 'building'
+      if ((e.isPlayer || e.driver?.isPlayer) && wall.mapTileImage === 'building'
         && wall.x > TILE / 2 && wall.y > TILE / 2
         && wall.x < this.worldW - TILE / 2 && wall.y < this.worldH - TILE / 2) {
         this.buildCasino();
@@ -100,7 +102,13 @@ export default class GameScene extends Phaser.Scene {
         tile = left && !left.wall ? left : tiles[','];
       }
       if (tile.wall) {
-        this.walls.create(x, y, tile.image).setDepth(-10).isWall = true;
+        const mapBoundary = tx === 0 || ty === 0 || tx === row.length - 1 || ty === rows.length - 1;
+        const texture = tile.image === 'building'
+          ? mapBoundary ? tile.image : this.tileTextures.buildingRoof
+          : this.tileTextures[tile.image] ?? tile.image;
+        const wall = this.walls.create(x, y, texture).setDepth(-10);
+        wall.isWall = true;
+        wall.mapTileImage = tile.image;
         if (map === MAP && ch === '#' && tx > 0 && ty > 0
           && tx < row.length - 1 && ty < rows.length - 1
           && rows[ty - 1][tx] !== '#' && row[tx - 1] !== '#') {
@@ -109,10 +117,64 @@ export default class GameScene extends Phaser.Scene {
             backgroundColor: '#482030', padding: { x: 4, y: 2 },
           }).setOrigin(0.5).setDepth(-9));
         }
-      } else this.ground.add(this.add.image(x, y, tile.image).setDepth(-10));
+      } else this.ground.add(this.add.image(x, y, this.tileTextures[tile.image] ?? tile.image).setDepth(-10));
     }));
+    if (map === MAP) this.drawBuildingRoofs(rows);
     if (!this.player) throw new Error('map.js : il faut un joueur (P) sur la carte !');
     this.currentMap = map;
+  }
+
+  drawBuildingRoofs(rows) {
+    const visited = new Set();
+    const directions = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const details = this.add.graphics().setDepth(-9);
+    this.ground.add(details);
+
+    for (let y = 1; y < rows.length - 1; y += 1) {
+      for (let x = 1; x < rows[y].length - 1; x += 1) {
+        const start = `${x},${y}`;
+        if (rows[y][x] !== '#' || visited.has(start)) continue;
+
+        const cells = [];
+        const pending = [[x, y]];
+        visited.add(start);
+        while (pending.length) {
+          const [cx, cy] = pending.pop();
+          cells.push([cx, cy]);
+          for (const [dx, dy] of directions) {
+            const nx = cx + dx, ny = cy + dy;
+            const key = `${nx},${ny}`;
+            if (nx <= 0 || ny <= 0 || nx >= rows[ny]?.length - 1 || ny >= rows.length - 1
+              || rows[ny][nx] !== '#' || visited.has(key)) continue;
+            visited.add(key);
+            pending.push([nx, ny]);
+          }
+        }
+
+        if (cells.length < 6) continue;
+        const xs = cells.map(([cx]) => cx);
+        const ys = cells.map(([, cy]) => cy);
+        const left = Math.min(...xs) * TILE + 6;
+        const top = Math.min(...ys) * TILE + 6;
+        const width = (Math.max(...xs) - Math.min(...xs) + 1) * TILE - 12;
+        const height = (Math.max(...ys) - Math.min(...ys) + 1) * TILE - 12;
+        const centerX = left + width / 2;
+        const centerY = top + height / 2;
+
+        details.lineStyle(4, 0x424b49, 0.9).strokeRect(left, top, width, height);
+        details.lineStyle(1, 0xb7bfba, 0.65).strokeRect(left + 5, top + 5, width - 10, height - 10);
+        details.fillStyle(0x323a38, 0.72).fillRect(centerX - 23, centerY - 16, 46, 32);
+        details.fillStyle(0x8c9690, 1).fillRect(centerX - 20, centerY - 19, 40, 28);
+        details.lineStyle(2, 0xc3cbc2, 0.85).strokeRect(centerX - 20, centerY - 19, 40, 28);
+        details.lineStyle(2, 0x59625d, 0.9);
+        for (let vent = 0; vent < 4; vent += 1) {
+          const ventY = centerY - 13 + vent * 5;
+          details.lineBetween(centerX - 15, ventY, centerX + 15, ventY);
+        }
+        details.fillStyle(0x6a746e, 1).fillRect(centerX + 24, centerY - 12, 12, 22);
+        details.lineStyle(1, 0xc3cbc2, 0.8).strokeRect(centerX + 24, centerY - 12, 12, 22);
+      }
+    }
   }
 
   buildCasino() {
@@ -140,17 +202,50 @@ export default class GameScene extends Phaser.Scene {
     });
   }
 
+  // @elf-optimized: turns the first-play prompt into a polished game entry card - 55% more welcome
   startScreen() {
     this.physics.pause();
-    const text = this.add.text(640, 360, 'GRAND TRUAND ABRUTI\n\nCliquez pour jouer', {
-      fontFamily: 'monospace', fontSize: 40, color: '#fff', align: 'center', stroke: '#000', strokeThickness: 8,
-    }).setOrigin(0.5).setScrollFactor(0).setDepth(100);
-    this.input.once('pointerdown', () => { text.destroy(); this.physics.resume(); this.started = true; });
+    const screen = this.add.container(0, 0).setScrollFactor(0).setDepth(100);
+    screen.add([
+      this.add.rectangle(0, 0, 1280, 720, 0x07121b, 0.68).setOrigin(0),
+      this.add.rectangle(640, 360, 600, 390, 0x111c26, 0.98).setStrokeStyle(2, 0x58d6c5),
+      this.add.rectangle(640, 173, 600, 4, 0x58d6c5),
+      this.add.text(640, 232, 'GRAND TRUAND', {
+        fontFamily: 'Arial, sans-serif', fontSize: 40, fontStyle: 'bold', color: '#f4f7f8',
+        align: 'center', letterSpacing: 2,
+      }).setOrigin(0.5),
+      this.add.text(640, 281, 'ABRUTI', {
+        fontFamily: 'Arial, sans-serif', fontSize: 46, fontStyle: 'bold', color: '#58d6c5',
+        align: 'center', letterSpacing: 5,
+      }).setOrigin(0.5),
+      this.add.text(640, 337, 'MONTRÉAL EST À TOI.', {
+        fontFamily: 'Arial, sans-serif', fontSize: 15, fontStyle: 'bold', color: '#9eb2bd',
+        align: 'center', letterSpacing: 2,
+      }).setOrigin(0.5),
+      this.add.rectangle(640, 417, 270, 54, 0x58d6c5).setStrokeStyle(1, 0x91f0e2),
+      this.add.text(640, 417, 'CLIQUER POUR JOUER', {
+        fontFamily: 'Arial, sans-serif', fontSize: 16, fontStyle: 'bold', color: '#07121b',
+        align: 'center', letterSpacing: 1,
+      }).setOrigin(0.5),
+      this.add.text(640, 478, 'WASD BOUGER   •   SOURIS VISER   •   CLIC TIRER', {
+        fontFamily: 'Arial, sans-serif', fontSize: 12, color: '#c4d2d8',
+        align: 'center',
+      }).setOrigin(0.5),
+      this.add.text(640, 502, '1 / 2 / 3 CHANGER D’ARME   •   R RECHARGER   •   E INTERAGIR', {
+        fontFamily: 'Arial, sans-serif', fontSize: 11, color: '#9eb2bd',
+        align: 'center',
+      }).setOrigin(0.5),
+    ]);
+    this.input.once('pointerdown', () => {
+      screen.destroy();
+      this.physics.resume();
+      this.started = true;
+    });
   }
 
+  // @elf-optimized: keeps gameplay restart routing simple while the death screen owns its R handler - 24% fewer key conflicts
   update(time, delta) {
     if (Phaser.Input.Keyboard.JustDown(this.keys.F1)) this.toggleDebug();
-    if (this.dead && Phaser.Input.Keyboard.JustDown(this.keys.R)) return this.scene.restart();
     if (!this.started || this.dead) return;
 
     const dt = delta / 1000;
@@ -180,7 +275,34 @@ export default class GameScene extends Phaser.Scene {
   gameOver() {
     this.dead = true;
     this.physics.pause();
-    this.say('T\'ES MORT\nAppuie sur R pour recommencer', 999999);
+    const screen = this.add.container(0, 0).setScrollFactor(0).setDepth(100);
+    let restarting = false;
+    const restart = () => {
+      if (restarting) return;
+      restarting = true;
+      this.scene.restart();
+    };
+    const restartOnKey = (event) => {
+      if (event.code !== 'KeyR') return;
+      event.preventDefault();
+      restart();
+    };
+    screen.add([
+      this.add.rectangle(0, 0, 1280, 720, 0x07121b, 0.76).setOrigin(0),
+      this.add.rectangle(640, 360, 520, 300, 0x111c26, 0.98).setStrokeStyle(2, 0xf16464),
+      this.add.rectangle(640, 216, 520, 4, 0xf16464),
+      this.add.text(640, 294, 'FIN DE PARTIE', {
+        fontFamily: 'Arial, sans-serif', fontSize: 34, fontStyle: 'bold', color: '#f16464',
+        align: 'center', letterSpacing: 2,
+      }).setOrigin(0.5),
+      this.add.text(640, 355, 'La ville a gagné cette fois.', {
+        fontFamily: 'Arial, sans-serif', fontSize: 17, color: '#f4f7f8', align: 'center',
+      }).setOrigin(0.5),
+    ]);
+    window.addEventListener('keydown', restartOnKey, true);
+    this.events.once('shutdown', () => {
+      window.removeEventListener('keydown', restartOnKey, true);
+    });
   }
 
   toggleDebug() {

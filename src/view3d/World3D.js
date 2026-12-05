@@ -3,6 +3,7 @@ import MAP, { TILES } from '../map.js';
 import { ground } from '../missions/places.js';
 import config from './config.js';
 import defaultModel from './defaultModel.js';
+import { detailedTileTextureKey } from '../mapTextures.js';
 
 // Tous les fichiers de models/ sont chargés automatiquement : { for: UneClasse, create, update }.
 const MODELS = Object.values(import.meta.glob('./models/*.js', { eager: true })).map((m) => m.default);
@@ -65,7 +66,9 @@ export default class World3D {
   // Une image Phaser (déjà chargée par GameScene) → texture three.js
   texture(key) {
     if (!this.textures.has(key)) {
-      const source = this.game.textures.exists(key) ? this.game.textures.get(key).getSourceImage() : null;
+      const detailedKey = detailedTileTextureKey(key);
+      const textureKey = this.game.textures.exists(detailedKey) ? detailedKey : key;
+      const source = this.game.textures.exists(textureKey) ? this.game.textures.get(textureKey).getSourceImage() : null;
       const tex = source instanceof HTMLImageElement || source instanceof HTMLCanvasElement ? new THREE.Texture(source) : null;
       if (tex) { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.needsUpdate = true; }
       this.textures.set(key, tex);
@@ -88,17 +91,25 @@ export default class World3D {
       if (!byChar.has(ch)) byChar.set(ch, []);
       byChar.get(ch).push({ tx, ty });
     }));
+    const buildingHeights = buildingHeightMap(rows);
 
     const box = new THREE.BoxGeometry(1, 1, 1);
     const base = -30;   // le dessous de toutes les cases
     for (const [ch, cells] of byChar) {
       const rule = config.tiles[ch] ?? config.defaultTile;
-      const top = new THREE.MeshLambertMaterial({ map: this.texture(TILES[ch]?.image) });
-      const side = new THREE.MeshLambertMaterial({ map: top.map, color: rule.sideColor ?? 0xb0b0b0 });
+      const topKey = ch === '#' ? 'building_roof' : TILES[ch]?.image;
+      const sideKey = ch === '#' ? 'building' : TILES[ch]?.image;
+      const top = new THREE.MeshLambertMaterial({ map: this.texture(topKey) });
+      const side = new THREE.MeshLambertMaterial({
+        map: this.texture(sideKey),
+        color: ch === '#' ? 0xffffff : rule.sideColor ?? 0xb0b0b0,
+      });
       const mesh = new THREE.InstancedMesh(box, [side, side, top, side, side, side], cells.length);
       const m = new THREE.Matrix4();
       cells.forEach(({ tx, ty }, i) => {
-        const h = Array.isArray(rule.height) ? rule.height[0] + hash(tx, ty) * (rule.height[1] - rule.height[0]) : rule.height;
+        const h = ch === '#'
+          ? buildingHeights.get(`${tx},${ty}`)
+          : Array.isArray(rule.height) ? rule.height[0] + hash(tx, ty) * (rule.height[1] - rule.height[0]) : rule.height;
         m.makeScale(TILE, h - base, TILE).setPosition(tx * TILE + TILE / 2, (h + base) / 2, ty * TILE + TILE / 2);
         mesh.setMatrixAt(i, m);
       });
@@ -199,6 +210,44 @@ export default class World3D {
     this.renderer.render(this.scene, this.camera);
   }
 
+}
+
+function buildingHeightMap(rows) {
+  const heights = new Map();
+  const visited = new Set();
+  const height = rows.length;
+  const width = rows[0].length;
+  const neighbors = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const start = `${x},${y}`;
+      if (rows[y][x] !== '#' || visited.has(start)) continue;
+
+      const cells = [];
+      const pending = [[x, y]];
+      let touchesBoundary = false;
+      visited.add(start);
+      while (pending.length) {
+        const [cx, cy] = pending.pop();
+        cells.push([cx, cy]);
+        touchesBoundary ||= cx === 0 || cy === 0 || cx === width - 1 || cy === height - 1;
+        for (const [dx, dy] of neighbors) {
+          const nx = cx + dx, ny = cy + dy;
+          const key = `${nx},${ny}`;
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height || rows[ny][nx] !== '#' || visited.has(key)) continue;
+          visited.add(key);
+          pending.push([nx, ny]);
+        }
+      }
+
+      const floors = Math.min(6, Math.floor(cells.length / 12) + 2);
+      const buildingHeight = touchesBoundary ? 38 : 48 + floors * 14;
+      for (const [cx, cy] of cells) heights.set(`${cx},${cy}`, buildingHeight);
+    }
+  }
+
+  return heights;
 }
 
 // Nombre pseudo-aléatoire stable entre 0 et 1 pour une case (même hauteur à chaque partie).

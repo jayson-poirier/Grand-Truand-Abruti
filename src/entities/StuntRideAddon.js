@@ -245,14 +245,6 @@ function closeStuntRide() {
 
 if (typeof window !== 'undefined') {
   const controlKeys = new Set(['KeyW', 'KeyA', 'KeyD', 'Space', 'ArrowLeft', 'ArrowRight', 'KeyR']);
-  const launcher = document.createElement('button');
-  launcher.type = 'button';
-  launcher.textContent = 'Stunt Ride [H]';
-  launcher.setAttribute('aria-label', 'Open the stunt ride mini-game');
-  launcher.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:9999;padding:9px 13px;border:2px solid #63d5c8;border-radius:4px;background:#172326;color:#fff;font:bold 14px monospace;cursor:pointer;';
-  launcher.addEventListener('click', openStuntRide);
-  document.body.appendChild(launcher);
-
   window.addEventListener('keydown', (event) => {
     if (overlay && controlKeys.has(event.code)) {
       event.preventDefault();

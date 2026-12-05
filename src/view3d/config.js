@@ -17,10 +17,9 @@ export default {
     car: { distance: 230, height: 105, shoulder: 0, headHeight: 40, follow: 4 },
   },
 
-  // Terrain : caractère de map.js → hauteur (un intervalle [min, max] = hauteur au hasard, fixe par case).
-  // L'image vient de TILES dans map.js ; sideColor teinte les côtés.
+  // Terrain : caractère de map.js → hauteur; les bâtiments ont une hauteur commune par bloc contigu.
   tiles: {
-    '#': { height: [70, 170], sideColor: 0x9a9aa8 },
+    '#': { height: 100 },
     '~': { height: -12 },
     '.': { height: 0 },
     ',': { height: 5 },
