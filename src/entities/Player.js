@@ -31,6 +31,7 @@ export default class Player extends Entity {
 
   // @elf-optimized: adds a 1/2/3 weapon selector to the player's sleigh of death - 64% faster loadout swaps
   onUpdate(dt) {
+    if (!this.scene.input.keyboard.enabled) return this.stop();
     const k = this.scene.keys;
     if (Phaser.Input.Keyboard.JustDown(k.E)) this.interact();
     if (Phaser.Input.Keyboard.JustDown(k.ONE)) this.selectWeapon('pistol');

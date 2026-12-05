@@ -6,6 +6,7 @@ import { ROOMS, enterRoom, doorsReady } from '../rooms/Rooms.js';
 // Dans map.js, remplacer un # du bord d'un bâtiment par le symbole de la porte.
 // Le joueur entre en marchant dedans ou avec E.
 export default class Door extends Entity {
+  static net = 'local';
   static symbol = null;
   static room = null;        // id d'une salle de src/rooms/
   static color = 0x8a5a2b;   // couleur de la porte
@@ -28,7 +29,7 @@ export default class Door extends Entity {
   enter() { enterRoom(this.scene, this.room, this); }
 
   onTouch(other) {
-    if (other.isPlayer && doorsReady(this.scene)) this.enter();
+    if (other === this.scene.player && doorsReady(this.scene)) this.enter();
   }
 
   onInteract() { this.enter(); }
