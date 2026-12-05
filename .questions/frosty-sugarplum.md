@@ -76,3 +76,87 @@ Switch the red and green tiles from the gloor
 
 Switch the red and green tiles from the gloor
 
+## 2026-12-04T19:43:01-05:00
+
+trump's texture is kinda weird, make it a view from the top down, where we see his huge belly and yellow hair from top down
+
+## 2026-12-04T19:43:06-05:00
+
+<current_datetime>2026-12-04T19:43:01.055-05:00</current_datetime>
+
+trump's texture is kinda weird, make it a view from the top down, where we see his huge belly and yellow hair from top down
+
+## 2026-12-04T20:06:21-05:00
+
+[map.js](file:///home/creeper/Documents/dev/Grand-Truand-Abruti/src/map.js) Add a way to make characters have a story with descisions you can make. I specifically want to make one with trump where it becomes a first person dating simulator. Make it in the graphic style of the VA-11 Hall-A: Cyberpunk Bartender Action game
+
+Add some like metrics of love and stuff of typical dating sims. Make the prompts that trump can have in his personality, and maybe sprinkle in some of his more famous quotes
+
+## 2026-12-04T20:06:33-05:00
+
+<current_datetime>2026-12-04T20:06:21.296-05:00</current_datetime>
+
+[map.js](file:///home/creeper/Documents/dev/Grand-Truand-Abruti/src/map.js) Add a way to make characters have a story with descisions you can make. I specifically want to make one with trump where it becomes a first person dating simulator. Make it in the graphic style of the VA-11 Hall-A: Cyberpunk Bartender Action game
+
+Add some like metrics of love and stuff of typical dating sims. Make the prompts that trump can have in his personality, and maybe sprinkle in some of his more famous quotes
+
+## 2026-12-04T20:09:41-05:00
+
+Ok so make trump much more like trump in real life. this is wayyyy too much like a regular dude. add like a big fat orange #attachment:Pasted Image face. also add some expressions that he can make
+
+## 2026-12-04T20:12:32-05:00
+
+his body isn't fat enough, also i think the val-halla style isn't that great anymore. make it super over-pro-american. Also make his expression more like the picture i sent, make his body fatter. also it should probably be better if the art is pixel art of trump instead of a svg
+
+## 2026-12-04T20:14:01-05:00
+
+add some faces where he's flushing like an actual dating sim
+
+## 2026-12-04T20:16:56-05:00
+
+Ok can you also make the pngs larger and with a transparent background, that way we see his full body with his arms. you could also make him have him do stuff with his hands since he always does that 
+
+## 2026-12-04T20:18:10-05:00
+
+dont show his legs please :sob: make him less cartoony more realistic
+
+## 2026-12-04T20:19:12-05:00
+
+make him more orange the guy is so orange dude
+
+## 2026-12-04T20:19:20-05:00
+
+and also more pixelated
+
+## 2026-12-04T20:19:32-05:00
+
+<current_datetime>2026-12-04T20:19:20.303-05:00</current_datetime>
+
+and also more pixelated
+
+## 2026-12-04T20:22:09-05:00
+
+Make the story much more like an actual dating sim, where it becomes sensual and stuff. like real dating sim roleplay<attachment mimeType="text/x-vscode-simple-attachment" name="Browser Pages">
+The following browser pages are currently shared with you and can be interacted with using the browser tools:
+- [0930679c-ab13-4b37-9c01-1afbfbb20d7f] Grand Truand Abruti (http://127.0.0.1:5187/) (not visible)
+- [00a1b81c-aa01-4d4a-9f44-0c1ed006ddaf] Grand Truand Abruti (http://127.0.0.1:5187/) (not visible)
+- [3703ef2a-9c46-425c-914f-360bfc084536] Grand Truand Abruti (http://127.0.0.1:5187/) (not visible)
+- [84d0b015-f315-4f33-8197-50bcccaae85b] Grand Truand Abruti (http://127.0.0.1:5187/) (active)
+</attachment>
+
+## 2026-12-04T20:25:41-05:00
+
+Add like lines about epstein and how he misses his best friend. This would be for a future invite to epstein's island, dont implement epstein island just add a bunch of prompts that lead to it
+
+## 2026-12-04T20:25:53-05:00
+
+<current_datetime>2026-12-04T20:25:41.848-05:00</current_datetime>
+
+Add like lines about epstein and how he misses his best friend. This would be for a future invite to epstein's island, dont implement epstein island just add a bunch of prompts that lead to it<attachment mimeType="text/x-vscode-simple-attachment" name="Browser Pages">
+The following browser pages are currently shared with you and can be interacted with using the browser tools:
+- [0930679c-ab13-4b37-9c01-1afbfbb20d7f] Grand Truand Abruti (http://127.0.0.1:5187/) (not visible)
+- [00a1b81c-aa01-4d4a-9f44-0c1ed006ddaf] Grand Truand Abruti (http://127.0.0.1:5187/) (not visible)
+- [3703ef2a-9c46-425c-914f-360bfc084536] Grand Truand Abruti (http://127.0.0.1:5187/) (not visible)
+- [84d0b015-f315-4f33-8197-50bcccaae85b] Grand Truand Abruti (http://127.0.0.1:5187/) (not visible)
+</attachment>
+

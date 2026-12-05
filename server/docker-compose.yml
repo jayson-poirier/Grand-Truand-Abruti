@@ -1,0 +1,13 @@
+# Relais multijoueur, branché sur le réseau du Caddy existant (route /gta/* → gta-relay:8080).
+services:
+  gta-relay:
+    build: .
+    container_name: gta-relay
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    networks: [deploy_default]
+
+networks:
+  deploy_default:
+    external: true

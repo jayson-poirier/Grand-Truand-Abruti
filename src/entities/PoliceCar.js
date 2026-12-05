@@ -9,6 +9,6 @@ export default class PoliceCar extends Car {
 
   onInteract(player) {
     super.onInteract(player);
-    if (this.hp > 0) this.scene.addWanted(2);
+    if (player.car === this) this.scene.addWanted(2, player);   // seulement si on a vraiment pu monter
   }
 }

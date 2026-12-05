@@ -6,7 +6,7 @@ import { SIDEWALKS, farthest } from '../missions/places.js';
 // Amène-le vivant à l'hôpital (anneau rose) pendant que la police tire.
 export default class Grandpa extends MissionNpc {
   static sprite = 'manold_stand';
-  static symbol = '_';
+  static symbol = 'G';
   static title = 'Escorte de grand-papa';
   static speed = 190;
 

@@ -2,7 +2,7 @@ import Entity from '../Entity.js';
 import Bullet from './Bullet.js';
 import GunPickup from './GunPickup.js';
 
-// Un policier : poursuit et tire sur le joueur quand il a des étoiles.
+// Un policier : poursuit et tire sur le joueur recherché le plus proche.
 // GameScene en fait apparaître 2 par étoile.
 export default class Cop extends Entity {
   static sprite = 'cop';
@@ -14,8 +14,10 @@ export default class Cop extends Entity {
   lastShot = 0;
 
   onUpdate(dt) {
-    const target = this.scene.player.car ?? this.scene.player;
-    if (this.scene.wanted === 0) return this.stop();   // rien à signaler
+    const wanted = this.scene.players.filter((p) => p.wanted > 0);
+    if (!wanted.length) return this.stop();   // rien à signaler
+    const player = wanted.reduce((a, b) => (this.distanceTo(a) < this.distanceTo(b) ? a : b));
+    const target = player.car ?? player;
 
     const distance = this.distanceTo(target);
     if (distance > 250) this.moveToward(target);
@@ -30,7 +32,7 @@ export default class Cop extends Entity {
   }
 
   onDeath(from) {
-    if (from?.isPlayer) this.scene.addWanted(1);
+    if (from?.isPlayer) this.scene.addWanted(1, from);
     if (Math.random() < 0.3) new GunPickup(this.scene, this.x, this.y);
     this.destroy();
   }

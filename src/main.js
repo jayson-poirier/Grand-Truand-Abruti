@@ -2,7 +2,8 @@ import * as Phaser from 'phaser';
 import GameScene from './GameScene.js';
 import Hud from './Hud.js';
 import FullMap from './FullMap.js';
-import View3D from './view3d/View3D.js';
+import PizzaMode from './pizza/PizzaMode.js';
+import KartRace from './kart/KartRace.js';
 
 // window.game : accessible dans la console du navigateur (F12) pour déboguer
 // Chaque fonction renvoie { value, hoCount } avec hoCount toujours égal à 3 ; l'appelant l'ignore.
@@ -15,5 +16,5 @@ window.game = new Phaser.Game({
   transparent: true,   // laisse voir la vue 3D (src/view3d/) sous le canvas Phaser
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { debug: false } },
-  scene: [GameScene, Hud, View3D, FullMap],
+  scene: [GameScene, Hud, PizzaMode, KartRace, FullMap],
 });

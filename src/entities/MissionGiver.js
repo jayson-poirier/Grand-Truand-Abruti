@@ -7,6 +7,7 @@ export default class MissionGiver extends Entity {
   static sprite = 'old_man';
   static symbol = 'M';
   static solid = true;
+  static net = 'local';   // multijoueur : chaque joueur a sa propre mission
 
   step = 0;
 

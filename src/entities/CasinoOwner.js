@@ -1,18 +1,25 @@
 import Pedestrian from './Pedestrian.js';
+import { openStory } from '../stories/StoryOverlay.js';
+import trumpDate from '../stories/trumpDate.js';
 
 export default class CasinoOwner extends Pedestrian {
   static sprite = 'casino_owner';
-  static symbol = 'D';
+  static symbol = 'o';   // 'D' est le dealer de munitions
 
   constructor(scene, x, y) {
     if (!scene.textures.exists('casino_owner')) {
       const graphics = scene.add.graphics();
-      graphics.fillStyle(0x173968).fillRoundedRect(9, 20, 46, 40, 12);
-      graphics.fillStyle(0xffffff).fillTriangle(24, 42, 40, 42, 32, 57);
-      graphics.fillStyle(0xc72830).fillTriangle(29, 42, 35, 42, 32, 58);
-      graphics.fillStyle(0xe9a46e).fillCircle(32, 25, 16);
-      graphics.fillStyle(0xf1cf45).fillEllipse(32, 14, 33, 14);
-      graphics.fillStyle(0xe9b83d).fillTriangle(16, 15, 47, 10, 23, 24);
+      graphics.fillStyle(0x171820).fillEllipse(10, 21, 14, 10).fillEllipse(10, 43, 14, 10);
+      graphics.fillStyle(0x10264a).fillEllipse(29, 32, 50, 50);
+      graphics.fillStyle(0x244b80).fillEllipse(30, 32, 44, 44);
+      graphics.fillStyle(0xf4eee2).fillEllipse(43, 32, 31, 37);
+      graphics.fillStyle(0xc72830).fillTriangle(38, 28, 38, 36, 57, 32);
+      graphics.fillStyle(0x173968).fillEllipse(25, 9, 24, 13).fillEllipse(25, 55, 24, 13);
+      graphics.fillStyle(0xe9a46e).fillCircle(33, 8, 5).fillCircle(33, 56, 5);
+      graphics.fillStyle(0xe9a46e).fillCircle(34, 32, 14);
+      graphics.fillStyle(0xe3aa29).fillEllipse(35, 32, 27, 25);
+      graphics.fillStyle(0xffda49).fillEllipse(34, 30, 25, 20);
+      graphics.lineStyle(2, 0xc68a1d).lineBetween(25, 28, 40, 23).lineBetween(27, 33, 45, 28);
       graphics.generateTexture('casino_owner', 64, 64);
       graphics.destroy();
     }
@@ -33,7 +40,7 @@ export default class CasinoOwner extends Pedestrian {
     if (other.isWall) this.nextTurn = 0;
   }
 
-  onInteract() {
-    this.scene.say('Donald Trump : Bienvenue dans MON casino !\nSlots et blackjack : 10 $ la partie.', 6000);
+  onInteract(player) {
+    openStory(this.scene, player, trumpDate);
   }
 }

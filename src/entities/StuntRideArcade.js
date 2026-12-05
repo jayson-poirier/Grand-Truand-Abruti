@@ -1,9 +1,13 @@
 import * as Phaser from 'phaser';
-import Entity from '../Entity.js';
+import Arcade from './Arcade.js';
+
+// Borne Stunt Ride : mini-jeu de moto Phaser intégré (pas de dossier public/), ouvert par-dessus la ville.
 
 let overlay;
 let stuntGame;
 let mainGame;
+let cityScene;
+let endMessage;
 const pressedKeys = new Set();
 
 class StuntRideScene extends Phaser.Scene {
@@ -202,19 +206,20 @@ class StuntRideScene extends Phaser.Scene {
   }
 }
 
-// @elf-optimized: opens the self-contained ride from the existing game with one hotkey - zero core-file edits
-function openStuntRide() {
+function openStuntRide(scene, start, end) {
   if (overlay || !window.game) return;
-  const gameScene = window.game.scene.getScene('game');
-  if (!gameScene?.started || gameScene.dead) return;
-
   mainGame = window.game;
-  mainGame.scene.pause('game');
+  scene.input.keyboard.resetKeys();
+  scene.player.stop();
+  if (scene.net) scene.input.keyboard.enabled = false;   // multijoueur : le monde continue, seul le clavier va au stunt ride
+  else mainGame.scene.pause('game');
   mainGame.scene.pause('hud');
+  endMessage = end;
+  cityScene = scene;
 
   overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;background:#101719;display:flex;align-items:center;justify-content:center;';
-  overlay.innerHTML = '<div id="stunt-ride-game" style="width:min(100vw,1100px);height:min(100vh,640px);position:relative"></div><button type="button" aria-label="Close stunt ride" style="position:fixed;right:18px;top:14px;z-index:2;padding:10px 16px;font:bold 16px monospace;cursor:pointer">Exit (Esc)</button>';
+  overlay.innerHTML = '<div id="stunt-ride-game" style="width:min(100vw,1100px);height:min(100vh,640px);position:relative"></div><button type="button" aria-label="Close stunt ride" style="position:fixed;right:18px;top:14px;z-index:2;padding:10px 16px;font:bold 16px monospace;cursor:pointer">✕ Retour à la ville (Esc)</button>';
   document.body.appendChild(overlay);
   overlay.querySelector('button').addEventListener('click', closeStuntRide);
 
@@ -228,9 +233,9 @@ function openStuntRide() {
     physics: { default: 'arcade', arcade: { gravity: { y: 1200 }, debug: false } },
     scene: StuntRideScene,
   });
+  if (start) scene.say(start);
 }
 
-// @elf-optimized: destroys the ride and restores the city game - 0 stale overlay canvases
 function closeStuntRide() {
   if (!overlay) return;
   stuntGame?.destroy(true);
@@ -238,34 +243,44 @@ function closeStuntRide() {
   pressedKeys.clear();
   overlay.remove();
   overlay = null;
+  if (mainGame) mainGame.scene.getScene('game').input.keyboard.enabled = true;
   mainGame?.scene.resume('game');
   mainGame?.scene.resume('hud');
   mainGame = null;
+  cityScene?.input.keyboard.resetKeys();
+  if (endMessage) cityScene?.say(endMessage);
+  cityScene = null;
 }
 
 if (typeof window !== 'undefined') {
   const controlKeys = new Set(['KeyW', 'KeyA', 'KeyD', 'Space', 'ArrowLeft', 'ArrowRight', 'KeyR']);
   window.addEventListener('keydown', (event) => {
-    if (overlay && controlKeys.has(event.code)) {
+    if (!overlay) return;
+    if (controlKeys.has(event.code)) {
       event.preventDefault();
       pressedKeys.add(event.code);
-      return;
-    }
-    if (event.code === 'Escape' && overlay) {
+    } else if (event.code === 'Escape') {
       event.preventDefault();
       event.stopImmediatePropagation();
       closeStuntRide();
-    } else if (event.code === 'KeyH' && !event.repeat && !overlay) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      openStuntRide();
     }
   }, true);
   window.addEventListener('keyup', (event) => pressedKeys.delete(event.code), true);
   window.addEventListener('blur', () => pressedKeys.clear());
 }
 
-export default class StuntRideAddon extends Entity {
-  static sprite = null;
-  static symbol = null;
+export default class StuntRideArcade extends Arcade {
+  static sprite = 'arcade_stuntride_cabinet';
+  static symbol = 'Q';
+  static game = {
+    url: '',
+    colors: { body: 0x172326, top: 0x63d5c8, marquee: 0xf5d76e, screen1: 0x63d5c8, screen2: 0xffd166, neon: 0x63d5c8 },
+    start: 'Stunt Ride ! Saute les blocs rouges pis atterris sur tes roues.',
+    end: 'Retour en ville. Garde tes cascades pour la piste.',
+  };
+
+  onInteract() {
+    const { start, end } = this.constructor.game;
+    openStuntRide(this.scene, start, end);
+  }
 }

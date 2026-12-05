@@ -1,5 +1,5 @@
 // Casino : # = mur, . = velours vert, , = tapis rouge, " = plancher.
-// s = machine à sous, b = blackjack, D = propriétaire, e = sortie.
+// s = machine à sous, b = blackjack, o = propriétaire, Z = borne d'arcade (DOOM), e = sortie.
 // Chaque partie coûte 10 $. Blackjack : E distribue ou tire, ESPACE reste,
 // ÉCHAP ou s'éloigner abandonne la mise.
 export const TILES = {
@@ -52,8 +52,8 @@ export function createCasinoTextures(scene) {
 export default `
 #########################
 #"""""""""""""""""""""""#
-#".........D..........."#
-#"..s..s.......s..s...."#
+#"..........o.........."#
+#"..s..s.......s..s..Z."#
 #"...$..........$......"#
 #"...####.......####..."#
 #"....................."#

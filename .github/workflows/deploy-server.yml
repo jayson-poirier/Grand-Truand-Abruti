@@ -1,0 +1,34 @@
+# Déploie le relais multijoueur (server/) sur la VM Oracle à chaque push sur main qui touche server/.
+# Une seule fois : Settings > Secrets and variables > Actions > secret GTA_DEPLOY_KEY = clé privée de déploiement.
+# Côté VM, cette clé ne peut lancer que /home/ubuntu/gta-deploy.sh (voir server/deploy.sh).
+name: Déployer le relais multijoueur
+
+on:
+  push:
+    branches: [main]
+    paths: ['server/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-server
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Envoyer server/ sur la VM et relancer le conteneur
+        env:
+          DEPLOY_KEY: ${{ secrets.GTA_DEPLOY_KEY }}
+        run: |
+          install -m 600 /dev/null ~/deploy_key
+          printf '%s\n' "$DEPLOY_KEY" > ~/deploy_key
+          tar -C server --exclude=node_modules -czf - . \
+            | ssh -T -i ~/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
+                ubuntu@watchhub-server.duckdns.org /home/ubuntu/gta-deploy.sh
+      - name: Vérifier le relais
+        run: curl -fsS --retry 5 --retry-delay 3 https://watchhub-server.duckdns.org/gta/health

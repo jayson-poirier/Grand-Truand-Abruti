@@ -15,12 +15,15 @@ export default class Pedestrian extends Entity {
 
   onUpdate(dt) {
     const now = this.scene.time.now;
-    const player = this.scene.player;
-    // le joueur vient de tirer près de moi ? j'ai peur 3 secondes
-    if (now - player.lastShot < 300 && this.distanceTo(player) < 400) this.scaredUntil = now + 3000;
+    // un joueur vient de tirer près de moi ? j'ai peur 3 secondes
+    const shooter = this.scene.players.find((p) => now - p.lastShot < 300 && this.distanceTo(p) < 400);
+    if (shooter) {
+      this.scaredUntil = now + 3000;
+      this.scaredOf = shooter;
+    }
 
     if (now < this.scaredUntil) {
-      this.moveAngle(player.angleTo(this), this.speed * 3);   // fuir
+      this.moveAngle(this.scaredOf.angleTo(this), this.speed * 3);   // fuir
     } else if (now > this.nextTurn) {
       this.nextTurn = now + Phaser.Math.Between(1500, 4000);
       this.moveAngle(Math.random() * Math.PI * 2);            // nouvelle direction au hasard
@@ -32,7 +35,7 @@ export default class Pedestrian extends Entity {
   }
 
   onDeath(from) {
-    if (from?.isPlayer) this.scene.addWanted(1);
+    if (from?.isPlayer) this.scene.addWanted(1, from);
     if (Math.random() < 0.5) new Cash(this.scene, this.x, this.y);
     this.destroy();
   }

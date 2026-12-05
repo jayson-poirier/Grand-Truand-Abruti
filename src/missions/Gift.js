@@ -5,6 +5,7 @@ import { GOAL_MARKER } from './markers.js';
 // Un cadeau perdu par le traîneau : se ramasse à pied ou en voiture.
 export default class Gift extends Entity {
   static sprite = 'gift_box';
+  static net = 'local';   // multijoueur : objet de MA mission
 
   mapMarker = GOAL_MARKER;
   owner = null;   // le PNJ de mission qui compte les cadeaux

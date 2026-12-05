@@ -6,6 +6,7 @@ import Car from './Car.js';
 export default class PaintShop extends Entity {
   static sprite = 'paint_shop';
   static symbol = 'S';
+  static net = 'local';   // multijoueur : chaque joueur repeint sa propre voiture
 
   constructor(scene, x, y) {
     super(scene, x, y);
@@ -14,10 +15,10 @@ export default class PaintShop extends Entity {
 
   onTouch(other) {
     const player = other.driver;
-    if (!player?.isPlayer || this.scene.wanted === 0) return;
+    if (player !== this.scene.player || player.wanted === 0) return;
     if (player.money < 100) return this.scene.say('Peinture : 100 $. Reviens avec de l\'argent !');
     player.money -= 100;
-    this.scene.wanted = 0;
+    player.wanted = 0;
     other.setTexture(Phaser.Utils.Array.GetRandom(Car.sprite));
     this.scene.say('Peinture fraîche ! La police ne te reconnaît plus.');
     this.scene.sound.play('coin');

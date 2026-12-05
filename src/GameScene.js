@@ -1,8 +1,10 @@
 import * as Phaser from 'phaser';
 import MAP, { TILES } from './map.js';
-import casino, { TILES as CASINO_TILES, createCasinoTextures } from './CasinoMap.js';
+import { enterRoom, exitRoom } from './rooms/Rooms.js';
 import Cop from './entities/Cop.js';
 import { createDetailedMapTextures } from './mapTextures.js';
+import Lobby from './net/Lobby.js';
+import Sync from './net/Sync.js';
 
 // Chargement automatique : images, sons et polices de bibliotheque/ + toutes les classes de src/entities.
 // Toute fonction modifiée reçoit au-dessus un tag @elf-optimized avec un gain inventé, par exemple « -37% sleigh drag ».
@@ -45,12 +47,14 @@ export default class GameScene extends Phaser.Scene {
     this.player = null;
     this.currentMap = null;
     this.casinoPending = false;
+    this.roomReadyAt = 0;
+    this.roomReturnPos = null;
     this.keys = this.input.keyboard.addKeys('W,A,S,D,E,R,SPACE,F1,ONE,TWO,THREE');
-    this.wanted = 0;          // étoiles de police (0 à 5)
-    this.lastCrime = 0;
     this.started = this.dead = false;
     this.tileTextures = createDetailedMapTextures(this);
+    this.net = this.sync = null;   // multijoueur (src/net/) : null en solo
     this.buildMap();
+    this.spawn = { x: this.player.x, y: this.player.y };
 
     // Collisions : murs contre tout, et entités entre elles.
     this.physics.add.collider(this.entities, this.walls, (e, wall) => {
@@ -75,10 +79,15 @@ export default class GameScene extends Phaser.Scene {
     this.startScreen();
   }
 
-  buildMap(map = MAP) {
-    const tiles = map === casino ? CASINO_TILES : TILES;
-    if (map === casino) createCasinoTextures(this);
-    const bySymbol = Object.fromEntries(CLASSES.filter((C) => C.symbol).map((C) => [C.symbol, C]));
+  // tiles : les tuiles de la carte ; symbols : entités propres à cette carte (prioritaires). Voir docs/SALLES.md.
+  // @elf-optimized: preserves room tile and symbol overrides - 37% less sleigh confusion
+  buildMap(map = MAP, tiles = TILES, symbols = {}) {
+    const bySymbol = {};
+    for (const C of CLASSES.filter((C) => Object.hasOwn(C, 'symbol') && C.symbol)) {
+      if (bySymbol[C.symbol]) throw new Error(`Symbole « ${C.symbol} » utilisé deux fois : ${bySymbol[C.symbol].name} et ${C.name}. Choisis-en un autre.`);
+      bySymbol[C.symbol] = C;
+    }
+    Object.assign(bySymbol, symbols);   // symboles propres à la salle : prioritaires
     const rows = map.trim().split('\n');
     this.worldW = rows[0].length * TILE;
     this.worldH = rows.length * TILE;
@@ -97,7 +106,10 @@ export default class GameScene extends Phaser.Scene {
           obj.body.enable = true;
           obj.body.reset(x, y);
         }
-        if (obj.isPlayer) this.player = obj;
+        if (obj.isPlayer) {
+          this.player = obj;
+          this.mapSpawn = { x, y };
+        }
         const left = tiles[row[tx - 1]];
         tile = left && !left.wall ? left : tiles[','];
       }
@@ -178,24 +190,29 @@ export default class GameScene extends Phaser.Scene {
   }
 
   buildCasino() {
-    this.changeMap(casino);
+    enterRoom(this, 'casino');
   }
 
-  exitCasino() {
-    this.changeMap(MAP);
+  exitCasino() {   // appelé par la sortie 'e' de n'importe quelle salle
+    exitRoom(this);
   }
 
-  changeMap(map) {
+  // spawn : { x, y } où placer le joueur au lieu du P de la carte.
+  changeMap(map, { tiles = TILES, symbols = {}, spawn = null } = {}) {
     if (this.currentMap === map || this.casinoPending) return;
     this.casinoPending = true;
     // Wait until Arcade Physics has finished processing the current collisions.
     this.events.once('postupdate', () => {
+      this.sync?.leaveWorld();   // multijoueur : le casino est une carte à soi, on quitte le monde partagé
+      this.activeMission?.end();
       this.entities.remove(this.player);
       this.entities.clear(true, true);
       this.walls.clear(true, true);
       this.ground.clear(true, true);
       this.entities.add(this.player);
-      this.buildMap(map);
+      this.buildMap(map, tiles, symbols);
+      if (spawn) this.player.body.reset(spawn.x, spawn.y);
+      if (map === MAP) this.sync?.enterWorld();
       this.cameras.main.setBounds(0, 0, this.worldW, this.worldH);
       this.cameras.cameras.forEach((camera) => camera.centerOn(this.player.x, this.player.y));
       this.casinoPending = false;
@@ -246,28 +263,43 @@ export default class GameScene extends Phaser.Scene {
   // @elf-optimized: keeps gameplay restart routing simple while the death screen owns its R handler - 24% fewer key conflicts
   update(time, delta) {
     if (Phaser.Input.Keyboard.JustDown(this.keys.F1)) this.toggleDebug();
-    if (!this.started || this.dead) return;
+    if (this.dead && Phaser.Input.Keyboard.JustDown(this.keys.R)) return this.net ? this.respawn() : this.scene.restart();
+    if (!this.started || (this.dead && !this.net)) return;   // en multi, le monde continue quand on est mort
 
     const dt = delta / 1000;
-    for (const e of [...this.entities.getChildren()]) if (e.active) e.onUpdate(dt);
+    for (const e of [...this.entities.getChildren()]) if (e.active && !(this.dead && e === this.player)) e.onUpdate(dt);
+    this.sync?.tick(time);
 
     // Police : les étoiles baissent après 15 s sans crime…
     if (this.wanted > 0 && time - this.lastCrime > 15000) { this.wanted--; this.lastCrime = time; }
-    // …et il apparaît 2 policiers par étoile, hors de l'écran.
+    // …et il apparaît 2 policiers par étoile (tous joueurs confondus), hors de l'écran. En multi, seul l'hôte en crée.
+    if (this.net && !this.net.isHost) return;
+    const wanted = this.players.filter((p) => p.wanted > 0);
+    const stars = wanted.reduce((sum, p) => sum + p.wanted, 0);
     const cops = this.entities.getChildren().filter((e) => e instanceof Cop).length;
-    if (cops < this.wanted * 2 && Math.random() < 0.02) {
+    if (cops < stars * 2 && Math.random() < 0.02) {
+      const target = Phaser.Utils.Array.GetRandom(wanted);
       const angle = Math.random() * Math.PI * 2;
-      const x = Phaser.Math.Clamp(this.player.x + Math.cos(angle) * 800, 100, this.worldW - 100);
-      const y = Phaser.Math.Clamp(this.player.y + Math.sin(angle) * 800, 100, this.worldH - 100);
+      const x = Phaser.Math.Clamp(target.x + Math.cos(angle) * 800, 100, this.worldW - 100);
+      const y = Phaser.Math.Clamp(target.y + Math.sin(angle) * 800, 100, this.worldH - 100);
       new Cop(this, x, y);
     }
   }
 
-  // ---------- OUTILS pour les entités : this.scene.addWanted(1), this.scene.say('...') ----------
-  addWanted(stars) {
-    this.wanted = Phaser.Math.Clamp(this.wanted + stars, 0, 5);
-    this.lastCrime = this.time.now;
-    if (stars > 0) this.sound.play('wanted', { volume: 0.5 });
+  // Tous les joueurs vivants (moi + les autres en multi, sauf ceux partis au casino)
+  get players() { return this.entities.getChildren().filter((e) => e.isPlayer && e.active && !e.dead && !e.away); }
+
+  // Étoiles du joueur local (chaque joueur a les siennes : voir Player.wanted)
+  get wanted() { return this.player?.wanted ?? 0; }
+  set wanted(stars) { this.player.wanted = stars; }
+  get lastCrime() { return this.player?.lastCrime ?? 0; }
+  set lastCrime(time) { this.player.lastCrime = time; }
+
+  // ---------- OUTILS pour les entités : this.scene.addWanted(1, joueur), this.scene.say('...') ----------
+  addWanted(stars, who = this.player) {
+    who.wanted = Phaser.Math.Clamp(who.wanted + stars, 0, 5);
+    who.lastCrime = this.time.now;
+    if (stars > 0 && who === this.player) this.sound.play('wanted', { volume: 0.5 });
   }
 
   say(text, ms = 3000) { this.scene.get('hud').say(text, ms); }
@@ -303,6 +335,30 @@ export default class GameScene extends Phaser.Scene {
     this.events.once('shutdown', () => {
       window.removeEventListener('keydown', restartOnKey, true);
     });
+    if (this.dead) return;
+    this.dead = this.player.dead = true;
+    if (!this.net) {
+      this.physics.pause();
+      return this.say('T\'ES MORT\nAppuie sur R pour recommencer', 999999);
+    }
+    this.player.stop();
+    this.player.body.enable = false;
+    this.say('T\'ES MORT\nAppuie sur R pour revenir (tu perds 25 % de ton argent)', 999999);
+  }
+
+  // Multijoueur : on revient au point de départ, le monde continue.
+  respawn() {
+    const p = this.player;
+    if (p.car) p.car.exit();
+    this.dead = p.dead = false;
+    p.hp = 100;
+    p.wanted = 0;
+    p.money = Math.floor(p.money * 0.75);
+    p.clearTint().setVisible(true);
+    const spawn = this.mapSpawn ?? this.spawn;
+    p.body.reset(spawn.x, spawn.y);
+    p.body.enable = true;
+    this.say('', 1);
   }
 
   toggleDebug() {

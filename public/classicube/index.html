@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0" />
+    <title>ClassiCube</title>
+    <link rel="icon" href="data:," />
+    <!--
+      ClassiCube (clone open source de Minecraft Classic) : https://github.com/ClassiCube/ClassiCube (BSD-3-Clause).
+      ClassiCube.js = cs.classicube.net/client/latest/ClassiCube.js, une seule ligne modifiée :
+        var url = '/static/default.zip'  ->  var url = './default.zip'
+      default.zip = classicube.net/static/default.zip (pack de textures par défaut).
+      Mode solo, aucun serveur. Pas de son (les .wav ne sont pas hébergés ici).
+    -->
+    <style>
+      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #ddd; font: 14px monospace; }
+      /* le canvas ne doit avoir ni bordure ni padding, sinon les coordonnées de la souris sont fausses */
+      #canvas { display: block; border: 0; padding: 0; width: 100vw; height: 100vh; background: #000; outline: none; }
+      #logmsg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 24px; pointer-events: none; }
+      #help { position: absolute; left: 8px; bottom: 6px; opacity: 0.6; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+    <span id="logmsg">Chargement de ClassiCube…</span>
+    <div id="help">Clic = capturer la souris · WASD bouger · Espace sauter · clic gauche casser · clic droit poser · B blocs · Échap menu</div>
+    <script>
+      const canvas = document.getElementById('canvas');
+      const logmsg = document.getElementById('logmsg');
+
+      // ClassiCube appelle resizeGameCanvas() quand il veut connaître la taille de l'écran.
+      function resizeGameCanvas() {
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(innerWidth * dpr);
+        canvas.height = Math.round(innerHeight * dpr);
+      }
+      resizeGameCanvas();
+      addEventListener('resize', resizeGameCanvas);
+
+      var Module = {
+        preRun: [],
+        postRun: [],
+        arguments: ['Truand' + Math.floor(Math.random() * 1000)],   // un seul argument = mode solo
+        print: (...a) => console.log('[classicube]', ...a),
+        printErr: (...a) => console.warn('[classicube]', ...a),
+        canvas,
+        setStatus: (text) => {
+          if (text) console.log('[classicube]', text);
+          logmsg.textContent = text || '';
+        },
+        totalDependencies: 0,
+        monitorRunDependencies(left) {
+          this.totalDependencies = Math.max(this.totalDependencies, left);
+          Module.setStatus(left ? `Préparation… (${this.totalDependencies - left}/${this.totalDependencies})` : '');
+        },
+      };
+      window.onerror = (msg) => {
+        Module.setStatus('Erreur, voir la console : ' + msg);
+        Module.setStatus = (text) => { if (text) console.warn('[classicube]', text); };
+      };
+      addEventListener('load', () => canvas.focus());
+    </script>
+    <script async src="./ClassiCube.js"></script>
+  </body>
+</html>

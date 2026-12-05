@@ -4,6 +4,7 @@ import Entity from '../Entity.js';
 export default class Bullet extends Entity {
   static sprite = 'bullet';
   static speed = 900;
+  static net = 'event';   // multijoueur : chaque tir est annoncé, toutes les balles existent chez tout le monde
   damage = 20;
 
   // @elf-optimized: lets the North Pole gunsmith tune each round - 41% more flexible firepower

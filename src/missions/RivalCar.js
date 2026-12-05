@@ -6,6 +6,7 @@ import { GOAL_MARKER } from './markers.js';
 // Si le joueur la vole (E), elle se conduit comme une voiture normale.
 export default class RivalCar extends Car {
   static sprite = 'car_green';
+  static net = 'local';   // multijoueur : la course est à moi seul
 
   mapMarker = { ...GOAL_MARKER, color: 0x4cff6a, label: 'Rival' };
   path = [];

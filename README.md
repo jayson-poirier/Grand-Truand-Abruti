@@ -7,6 +7,10 @@
 
 ---
 
+Lien du jeu: https://jayson-poirier.github.io/Grand-Truand-Abruti/
+
+---
+
 Personne ne veut jouer à mon jeu !!!! Pourtant Claude a mis tellement d'effort dans ce dernier.
 
 Ce que vous avez à faire :
@@ -215,6 +219,22 @@ this.scene.sound.play('coin')   // jouer coin.ogg
 this.scene.time.delayedCall(2000, () => { /* dans 2 secondes */ })
 new Cash(this.scene, this.x, this.y)   // faire apparaître une entité (importer sa classe)
 ```
+
+### Histoires à choix
+
+Dans le casino, parle à Donald Trump avec **E** pour commencer son rendez-vous.
+Choisis avec la souris ou **1–3** ; **Échap** retourne au jeu. Les choix modifient
+l'affection, la confiance et l'étincelle, et mènent à différentes fins. La
+progression est conservée pendant la partie, même après avoir quitté le casino ;
+une nouvelle partie la réinitialise.
+
+Pour donner une histoire à un autre personnage, utilise `openStory(scene, player,
+story)` de [`src/stories/StoryOverlay.js`](src/stories/StoryOverlay.js) dans son
+`onInteract(player)`. [`trumpDate.js`](src/stories/trumpDate.js) montre le format :
+un identifiant, des statistiques initiales, un portrait PNG en colonnes avec ses
+expressions, puis des scènes contenant du texte et des choix. Chaque choix peut
+modifier des statistiques et indiquer la scène suivante ; `next` peut aussi être
+une fonction des statistiques. Une scène `ending: true` permet de recommencer.
 
 ## 6. Les assets (images, sons, polices)
 

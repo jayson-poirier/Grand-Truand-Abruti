@@ -2,8 +2,8 @@
 export function ensureMissionTextures(scene) {
   if (!scene.textures.exists('mission_ring')) {
     const g = scene.add.graphics();
-    g.lineStyle(8, 0xff4fd8).strokeCircle(60, 60, 54);
-    g.lineStyle(3, 0xffffff).strokeCircle(60, 60, 44);
+    g.lineStyle(8, 0xffffff).strokeCircle(60, 60, 54);   // blanc : la couleur vient de setTint (Checkpoint.ringColor)
+    g.lineStyle(3, 0xffffff, 0.7).strokeCircle(60, 60, 44);
     g.generateTexture('mission_ring', 120, 120);
     g.destroy();
   }

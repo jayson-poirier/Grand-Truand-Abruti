@@ -25,6 +25,7 @@ export default class Car extends Entity {
 
   onInteract(player) {
     if (this.hp <= 0) return this.scene.say('Cette voiture est détruite.');
+    if (this.driver) return this.scene.say('Cette voiture est occupée.');
     this.driver = player;
     player.car = this;
     player.setVisible(false).body.enable = false;

@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import MAP, { TILES } from './map.js';
+import { TILES as CASINO_TILES } from './CasinoMap.js';
 import { MISSION_MARKER, GOAL_MARKER } from './missions/markers.js';
 
 // Carte complète style GTA : touche M (ou clic sur la minimap) pour ouvrir, M / Échap / clic pour fermer.
@@ -29,12 +30,6 @@ export default class FullMap extends Phaser.Scene {
     this.isOpen = false;
     this.closing = false;
 
-    const rows = MAP.trim().split('\n');
-    const cols = rows[0].length;
-    this.scale_ = Math.min(AREA.w / cols, AREA.h / rows.length);
-    this.offX = (1280 - cols * this.scale_) / 2;
-    this.offY = AREA.top + (AREA.h - rows.length * this.scale_) / 2;
-
     // Zone invisible sur la minimap : un clic ouvre la carte.
     this.add.zone(MINIMAP.x, MINIMAP.y, MINIMAP.w, MINIMAP.h).setOrigin(0)
       .setInteractive({ useHandCursor: true })
@@ -43,8 +38,8 @@ export default class FullMap extends Phaser.Scene {
     // Tout le contenu de la carte, caché par défaut.
     this.panel = this.add.container(0, 0).setVisible(false);
     const backdrop = this.add.rectangle(0, 0, 1280, 720, 0x000000, 0.85).setOrigin(0).setInteractive();
-    const terrain = this.add.graphics();
-    this.drawTerrain(terrain, rows);
+    const terrain = this.terrain = this.add.graphics();
+    this.drawMap(MAP);
     this.markers = this.add.graphics();
     const style = { fontFamily: 'monospace', fontSize: 32, color: '#ffffff', stroke: '#000000', strokeThickness: 6 };
     const title = this.add.text(640, 36, 'CARTE', style).setOrigin(0.5);
@@ -59,8 +54,21 @@ export default class FullMap extends Phaser.Scene {
     this.input.keyboard.on('keydown-ESC', () => this.close());
   }
 
+  // La carte active (la ville ou le casino) : redessinée quand on change de carte.
+  drawMap(map) {
+    const rows = map.trim().split('\n');
+    const cols = rows[0].length;
+    this.tiles = map === MAP ? TILES : CASINO_TILES;
+    this.scale_ = Math.min(AREA.w / cols, AREA.h / rows.length);
+    this.offX = (1280 - cols * this.scale_) / 2;
+    this.offY = AREA.top + (AREA.h - rows.length * this.scale_) / 2;
+    this.drawTerrain(this.terrain.clear(), rows);
+    this.drawnMap = map;
+  }
+
   drawTerrain(g, rows) {
     const s = this.scale_;
+    const TILES = this.tiles;
     rows.forEach((row, ty) => [...row].forEach((ch, tx) => {
       // Sous une entité, le sol est celui de la case à gauche (comme GameScene.buildMap).
       let ground = ch;
@@ -71,7 +79,8 @@ export default class FullMap extends Phaser.Scene {
   }
 
   legend(style) {
-    const items = [{ color: 0xffff00, label: 'Toi' }, ...Object.values(MARKERS), MISSION_MARKER, GOAL_MARKER];
+    const items = [{ color: 0xffff00, label: 'Toi' }, ...Object.values(MARKERS), MISSION_MARKER, GOAL_MARKER,
+      { color: 0xff3b3b, label: 'Pizzeria' }, { color: 0xffa13b, label: 'Livraison' }];
     const g = this.add.graphics();
     const texts = items.map((item, i) => {
       const x = 30, y = 120 + i * 30;
@@ -87,10 +96,11 @@ export default class FullMap extends Phaser.Scene {
 
   open() {
     const game = this.scene.get('game');
-    if (this.isOpen || !game.started || game.dead) return;
+    if (this.isOpen || !game.started || game.dead || this.scene.get('kart')?.running) return;   // pas de carte de la ville sur le circuit
     this.isOpen = true;
     this.closing = false;
-    this.scene.pause('game');
+    if (!game.net) this.scene.pause('game');   // en multi, le monde continue pour les autres
+    if (this.drawnMap !== game.currentMap) this.drawMap(game.currentMap);
     this.panel.setVisible(true);
   }
 

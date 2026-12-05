@@ -13,6 +13,7 @@ import { MISSION_MARKER } from './markers.js';
 export const MISSION_SOUNDS = ['confirmation_001', 'error_001', 'coin', 'door', 'wanted'];
 export default class MissionNpc extends Entity {
   static solid = true;
+  static net = 'local';   // multijoueur : chaque joueur fait ses propres missions
   static mapMarker = MISSION_MARKER;
   static title = 'Mission';
   static badge = '!';

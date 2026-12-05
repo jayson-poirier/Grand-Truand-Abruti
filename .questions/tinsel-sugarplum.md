@@ -131,3 +131,19 @@ Utilise le claude in chrome au lieu de de starter ton propre browser
 
 Modifie la 3D pour que ce soit une vue third person classique over the shoulder.
 
+## 2026-12-04T20:01:59-05:00
+
+Fixe le 3D pour le casino et améliore la vise pour qu'on puisse aussi viser de haut en bas
+
+## 2026-12-04T20:07:03-05:00
+
+Le personnage bleu dans le casino doit ressembler à Trump, améliore le modèle
+
+## 2026-12-04T20:10:05-05:00
+
+Maintenant ajoute un mode de jeu quand tu appuies sur une touche ou tu deviens un livreur de pizza. Tu dois pouvoir recevoir des pizzas quelque part puis les livrer à travers la carte pour récolter de l'argent.
+
+## 2026-12-04T20:21:32-05:00
+
+The racer mission should be replace with something were you get teleported into a new map that is a go kart circuit. You do a race there, cars are new models that are not destructible. Races have 10 laps, do a nice circuit based on the montreal f1 race circuit. Have 5 other AI cars (so 6 with us)
+
