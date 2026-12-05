@@ -23,7 +23,7 @@ function makeTexture(scene) {
 
 export default class Arcade extends Entity {
   static sprite = TEXTURE;
-  static symbol = 'A';
+  static symbol = 'À';
   static solid = true;
 
   constructor(scene, x, y) {
