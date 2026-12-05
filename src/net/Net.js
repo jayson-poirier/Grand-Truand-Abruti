@@ -1,7 +1,7 @@
 // Connexion au relais multijoueur (server/index.js).
 // Adresse : VITE_SERVER_URL dans un fichier .env (ex. ws://localhost:8080), sinon le serveur de la VM.
 const URL = import.meta.env.VITE_SERVER_URL || 'wss://watchhub-server.duckdns.org/gta/';
-const VERSION = 2;   // à augmenter quand le format des messages change : les vieux onglets seront refusés
+const VERSION = 3;   // la carte et les entités doivent correspondre entre tous les joueurs
 
 export default class Net {
   id = null;          // mon id de client

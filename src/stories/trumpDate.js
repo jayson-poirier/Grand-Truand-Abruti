@@ -6,7 +6,7 @@ export default {
   title: 'Rendez-vous étoilé',
   character: 'Donald Trump',
   portrait: {
-    image: new URL('./trumpPortrait.png', import.meta.url).href,
+    texture: 'trumpPortrait',
     columns: 3,
     aspectRatio: '3 / 4',
     expressions: { neutral: 0, smile: 1, skeptical: 2, blush: 1, 'blush-shy': 0 },

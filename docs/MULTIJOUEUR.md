@@ -15,7 +15,7 @@ Le code est dans `src/net/` (`Net.js` la connexion, `Sync.js` la synchronisation
 
 ## Pour vos nouvelles entités
 
-**Rien à faire dans la plupart des cas** : toute nouvelle entité placée dans `map.js` ou créée par l'hôte est synchronisée automatiquement (position, rotation, image, teinte, visibilité, vie).
+**Rien à faire dans la plupart des cas** : toute nouvelle entité placée dans `LANDMARKS` de `proceduralCity.js` ou créée par l'hôte est synchronisée automatiquement (position, rotation, image, teinte, visibilité, vie).
 
 À savoir :
 
