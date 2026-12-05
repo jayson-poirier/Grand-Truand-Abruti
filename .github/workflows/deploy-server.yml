@@ -28,6 +28,7 @@ jobs:
           install -m 600 /dev/null ~/deploy_key
           printf '%s\n' "$DEPLOY_KEY" > ~/deploy_key
           tar -C server --exclude=node_modules -czf - . \
-            | ssh -i ~/deploy_key -o StrictHostKeyChecking=accept-new ubuntu@watchhub-server.duckdns.org
+            | ssh -T -i ~/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
+                ubuntu@watchhub-server.duckdns.org /home/ubuntu/gta-deploy.sh
       - name: Vérifier le relais
         run: curl -fsS --retry 5 --retry-delay 3 https://watchhub-server.duckdns.org/gta/health

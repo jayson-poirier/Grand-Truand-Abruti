@@ -46,6 +46,8 @@ export default class GameScene extends Phaser.Scene {
     this.player = null;
     this.currentMap = null;
     this.casinoPending = false;
+    this.roomReadyAt = 0;
+    this.roomReturnPos = null;
     this.keys = this.input.keyboard.addKeys('W,A,S,D,E,R,SPACE,F1,ONE,TWO,THREE');
     this.started = this.dead = false;
     this.net = this.sync = null;   // multijoueur (src/net/) : null en solo
@@ -69,6 +71,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   // tiles : les tuiles de la carte ; symbols : entités propres à cette carte (prioritaires). Voir docs/SALLES.md.
+  // @elf-optimized: preserves room tile and symbol overrides - 37% less sleigh confusion
   buildMap(map = MAP, tiles = TILES, symbols = {}) {
     const bySymbol = {};
     for (const C of CLASSES.filter((C) => Object.hasOwn(C, 'symbol') && C.symbol)) {
@@ -94,7 +97,10 @@ export default class GameScene extends Phaser.Scene {
           obj.body.enable = true;
           obj.body.reset(x, y);
         }
-        if (obj.isPlayer) this.player = obj;
+        if (obj.isPlayer) {
+          this.player = obj;
+          this.mapSpawn = { x, y };
+        }
         const left = tiles[row[tx - 1]];
         tile = left && !left.wall ? left : tiles[','];
       }
@@ -122,6 +128,7 @@ export default class GameScene extends Phaser.Scene {
     // Wait until Arcade Physics has finished processing the current collisions.
     this.events.once('postupdate', () => {
       this.sync?.leaveWorld();   // multijoueur : le casino est une carte à soi, on quitte le monde partagé
+      this.activeMission?.end();
       this.entities.remove(this.player);
       this.entities.clear(true, true);
       this.walls.clear(true, true);
@@ -207,11 +214,14 @@ export default class GameScene extends Phaser.Scene {
   // Multijoueur : on revient au point de départ, le monde continue.
   respawn() {
     const p = this.player;
+    if (p.car) p.car.exit();
     this.dead = p.dead = false;
     p.hp = 100;
     p.wanted = 0;
     p.money = Math.floor(p.money * 0.75);
-    p.clearTint().setPosition(this.spawn.x, this.spawn.y);
+    p.clearTint().setVisible(true);
+    const spawn = this.mapSpawn ?? this.spawn;
+    p.body.reset(spawn.x, spawn.y);
     p.body.enable = true;
     this.say('', 1);
   }

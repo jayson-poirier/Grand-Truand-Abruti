@@ -52,6 +52,7 @@ export default class Arcade extends Entity {
     if (document.getElementById(OVERLAY_ID)) return;
     const { url, start, end } = this.constructor.game;
     const scene = this.scene;
+    scene.input.keyboard.resetKeys();
     scene.input.keyboard.enabled = false;   // le clavier va à DOOM
     player.stop();
     if (!scene.net) {                        // en multi, le monde des autres continue

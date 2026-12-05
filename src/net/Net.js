@@ -16,20 +16,36 @@ export default class Net {
   start(name, code, rejoin = false) {
     return new Promise((resolve, reject) => {
       this.leaving = false;
-      this.ws = new WebSocket(URL);
-      this.ws.onopen = () => this.send(code ? { t: 'join', code, name, v: VERSION, rejoin } : { t: 'create', name, v: VERSION });
-      this.ws.onerror = () => reject(new Error('Serveur injoignable'));
-      this.ws.onclose = () => {
-        reject(new Error('Serveur injoignable'));
-        if (!this.leaving) this.emit({ t: 'closed' });
+      const ws = this.ws = new WebSocket(URL);
+      let connected = false;
+      const fail = (message) => {
+        clearTimeout(timeout);
+        reject(new Error(message));
+        ws.close();
       };
-      this.ws.onmessage = (event) => {
-        const msg = JSON.parse(event.data);
+      const timeout = setTimeout(() => fail('Le serveur ne répond pas. Réessaie.'), 10000);
+      ws.onopen = () => {
+        if (this.ws !== ws) return;
+        this.send(code ? { t: 'join', code, name, v: VERSION, rejoin } : { t: 'create', name, v: VERSION });
+      };
+      ws.onerror = () => fail('Serveur injoignable');
+      ws.onclose = () => {
+        clearTimeout(timeout);
+        reject(new Error('Serveur injoignable'));
+        if (connected && this.ws === ws && !this.leaving) this.emit({ t: 'closed' });
+      };
+      ws.onmessage = (event) => {
+        if (this.ws !== ws) return;
+        let msg;
+        try { msg = JSON.parse(event.data); } catch { return; }
+        if (!msg || typeof msg !== 'object') return;
         if (msg.t === 'welcome') {
+          connected = true;
+          clearTimeout(timeout);
           Object.assign(this, { id: msg.id, code: msg.code, hostId: msg.hostId });
           resolve(msg);
         }
-        if (msg.t === 'error') reject(new Error(msg.msg));
+        if (msg.t === 'error') return fail(msg.msg);
         if (msg.t === 'host') this.hostId = msg.id;
         this.emit(msg);
       };

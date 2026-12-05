@@ -50,7 +50,10 @@ export default class Lobby {
   }
 
   async connect(code) {
+    if (this.busy) return;
     if (code === '') return this.show('Entre le code de 4 lettres');
+    this.busy = true;
+    for (const button of this.el.querySelectorAll('button')) button.disabled = true;
     const name = this.nameInput.value.trim() || 'Truand';
     try { localStorage.setItem('gta-name', name); } catch {}
     this.show('Connexion…');
@@ -62,6 +65,8 @@ export default class Lobby {
     } catch (err) {
       this.show(err.message);
       net.leave();
+      this.busy = false;
+      for (const button of this.el.querySelectorAll('button')) button.disabled = false;
     }
   }
 
