@@ -13,7 +13,8 @@ peut avoir une **porte**, et chaque porte mène à **sa salle** (casino, arcade,
 | `src/entities/<Salle>Door.js` | 3 lignes : le symbole de la porte et l'id de la salle. |
 | `src/entities/CasinoExit.js` | La sortie `e`, qui marche dans **toutes** les salles : retour en ville devant la porte. |
 
-Dans `src/map.js`, une porte remplace un `#` sur le **bord** d'un bâtiment, du côté du trottoir.
+La ville générée place aussi des portes de casinos et d'arcades sur des bâtiments choisis
+par la graine. Dans `LANDMARKS` de `src/proceduralCity.js`, placer une porte sur le **bord** d'un bâtiment, du côté du trottoir.
 Le sol sous la porte devient du trottoir, ce qui fait une ouverture dans le mur.
 
 Convention : **les chiffres sont des portes**.
@@ -67,7 +68,7 @@ Exemple : un bar.
    }
    ```
 
-3. Dans `src/map.js`, remplacer un `#` du bord d'un bâtiment par `3`. C'est tout.
+3. Dans `LANDMARKS` de `src/proceduralCity.js`, ajouter `[x, y, '3']` au bord d'un bâtiment. C'est tout.
 
 ## Symboles locaux (`symbols`)
 
@@ -81,6 +82,7 @@ uniquement dans le `symbols` de sa salle : aucun conflit possible.
 - `GameScene.buildMap(map, tiles, symbols)` et `GameScene.changeMap(map, { tiles, symbols, spawn })`
   acceptent maintenant des tuiles et des symboles par carte. `spawn` place le joueur ailleurs que sur le `P`.
 - En sortant, le joueur revient sur la case libre (trottoir) voisine de la porte.
+- En multijoueur, chaque porte agit seulement sur le joueur local ; les autres restent dans leur salle ou en ville.
 - Après un changement de salle, les portes ignorent le joueur pendant 1 s (pas d'aller-retour en boucle).
 - `scene.buildCasino()` / `scene.exitCasino()` existent encore (appelés par `CasinoExit`) et passent par le gestionnaire.
 - Comme avant, la ville est reconstruite au retour : les voitures, piétons et objets réapparaissent.

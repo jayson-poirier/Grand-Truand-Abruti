@@ -3,13 +3,14 @@ import { ROOMS, enterRoom, doorsReady } from '../rooms/Rooms.js';
 
 // Porte de bâtiment générique. Ne se place pas sur la carte elle-même (pas de symbole) :
 // chaque salle a sa petite sous-classe (CasinoDoor, ArcadeDoor…) qui fixe `symbol` et `room`.
-// Dans map.js, remplacer un # du bord d'un bâtiment par le symbole de la porte.
+// Les portes de la ville sont placées dans proceduralCity.js.
 // Le joueur entre en marchant dedans ou avec E.
 export default class Door extends Entity {
   static symbol = null;
   static room = null;        // id d'une salle de src/rooms/
   static color = 0x8a5a2b;   // couleur de la porte
   static sprite = 'door_tile';
+  static net = 'local';      // chaque joueur entre dans la salle sur son propre écran
 
   constructor(scene, x, y) {
     const C = new.target;
@@ -28,10 +29,12 @@ export default class Door extends Entity {
   enter() { enterRoom(this.scene, this.room, this); }
 
   onTouch(other) {
-    if (other.isPlayer && doorsReady(this.scene)) this.enter();
+    if (other === this.scene.player && doorsReady(this.scene)) this.enter();
   }
 
-  onInteract() { this.enter(); }
+  onInteract(player) {
+    if (player === this.scene.player) this.enter();
+  }
 }
 
 // Texture blanche (teintée par `color`) : cadre, panneaux et poignée.

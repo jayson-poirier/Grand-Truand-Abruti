@@ -143,7 +143,8 @@ Avec Claude Code, le journal, la pause syndicale et le refus de git sont appliqu
 
 ```
 src/
-  map.js          ← la carte, en texte. 1 caractère = 1 case.
+  map.js          ← carte générée, en texte. 1 caractère = 1 case.
+  proceduralCity.js ← génération de la ville à graine fixe (identique en multijoueur)
   entities/       ← TOUT ce qui vit dans le jeu. 1 fichier = 1 chose.  ← vous travaillez surtout ici
   Entity.js       ← la classe de base de toutes les entités (les hooks)
   GameScene.js    ← construit le monde, collisions, caméra, police
@@ -152,8 +153,11 @@ src/
 bibliotheque/     ← TOUS les assets (images, sons, polices). Chargés seulement si leur nom est utilisé dans le code. + catalogue.html
 ```
 
+La ville par défaut mesure 71 × 59 cases. Sa graine fixe donne la même carte à tous les joueurs,
+avec des parcs, des casinos et des arcades répartis dans les quartiers ; chaque sortie ramène à la porte utilisée.
+
 Un fichier dans `src/entities/` est **chargé automatiquement** : il n'y a rien à enregistrer nulle part.
-Son `static symbol` est le caractère qui le place dans `map.js`.
+Son `static symbol` est le caractère qui le place dans la ville générée.
 <!-- Avant d'écrire du code, lire les conventions d'équipe au début de src/Entity.js. -->
 
 ## 5. Comment ajouter un nouveau feature en 3 étapes
@@ -174,7 +178,7 @@ Exemple : un hot-dog qui redonne de la vie.
      }
    }
    ```
-3. Mettre des `h` dans `src/map.js`. C'est tout !
+3. Ajouter des positions `[x, y, 'h']` dans `LANDMARKS` de `src/proceduralCity.js`. C'est tout !
 
 ### Référence d'une entité
 
@@ -195,7 +199,7 @@ Tout est défini dans [`src/Entity.js`](src/Entity.js).
 | Réglage | Rôle |
 |---|---|
 | `sprite` | nom de l'image sans `.png`. Un tableau `['a', 'b']` = une image au hasard |
-| `symbol` | caractère dans `map.js` |
+| `symbol` | caractère sur la carte |
 | `hp` | points de vie (`Infinity` = invincible) |
 | `speed` | vitesse en pixels par seconde |
 | `solid` | `true` = bloque et se fait bloquer (personnages, voitures). `false` = on passe à travers (objets à ramasser, zones) |
@@ -257,7 +261,7 @@ Astuce : les images du dossier `effets/` sont blanches, colorez-les avec `setTin
 - **Nouvelle mission :** copiez `MissionGiver.js`. Une mission, c'est un `this.step` qu'on fait avancer.
 - **Nouvelle arme :** dans `Player.js`, changez le délai entre les tirs (`200`), tirez plusieurs `Bullet` en éventail ou changez `bullet.damage`.
 - **Nouveau terrain :** ajoutez une ligne dans `TILES` en haut de `map.js` (par exemple `'=': { image: 'lava', wall: false }`).
-- **Agrandir la carte :** ajoutez des lignes et des colonnes à `map.js`. Toutes les lignes doivent avoir la même longueur.
+- **Modifier la ville :** adaptez les dimensions, les quartiers et les positions dans `proceduralCity.js`. La graine fixe garde la même carte pour tous les joueurs.
 - **Police plus ou moins méchante :** à la fin de `GameScene.update()` et dans `Cop.js`.
 
 ## 8. Dépannage
