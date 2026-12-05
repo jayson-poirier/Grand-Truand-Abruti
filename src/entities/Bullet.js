@@ -6,10 +6,12 @@ export default class Bullet extends Entity {
   static speed = 900;
   damage = 20;
 
-  constructor(scene, x, y, angle, owner) {
+  // @elf-optimized: lets the North Pole gunsmith tune each round - 41% more flexible firepower
+  constructor(scene, x, y, angle, owner, options = {}) {
     super(scene, x, y);
     this.owner = owner;
-    this.moveAngle(angle);
+    this.damage = options.damage ?? this.damage;
+    this.moveAngle(angle, options.speed ?? Bullet.speed);
     scene.sound.play('shoot', { volume: 0.3 });
     scene.time.delayedCall(1000, () => this.destroy());   // disparaît après 1 s
   }

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DOOM</title>
+    <link rel="icon" href="data:," />
+    <!--
+      DOOM (shareware) via doom.wasm : https://github.com/jacobenget/doom.wasm (GPL-2.0, basé sur doomgeneric).
+      Le WAD shareware est intégré au .wasm. Pas de son (limite de doom.wasm v0.1.0).
+    -->
+    <style>
+      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #ddd; font: 14px monospace; }
+      canvas { position: absolute; inset: 0; margin: auto; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; outline: none; }
+      #help { position: absolute; left: 8px; bottom: 6px; opacity: 0.6; pointer-events: none; }
+      #status { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="screen" tabindex="0"></canvas>
+    <div id="status">Chargement de DOOM…</div>
+    <div id="help">Flèches/WASD bouger · Ctrl/clic tirer · Espace/E ouvrir · Shift courir · 1-7 armes · Échap menu</div>
+    <script type="module">
+      const canvas = document.getElementById('screen');
+      const ctx = canvas.getContext('2d');
+      const status = document.getElementById('status');
+      let doom, memory, image, width, height;
+
+      const text = (ptr, len) => new TextDecoder().decode(new Uint8Array(memory.buffer, ptr, len));
+      const SAVE_KEY = (id) => `doom-save-${id}`;
+      const loadSave = (id) => {
+        const s = localStorage.getItem(SAVE_KEY(id));
+        return s ? Uint8Array.from(atob(s), (c) => c.charCodeAt(0)) : null;
+      };
+
+      const imports = {
+        console: {
+          onInfoMessage: (p, l) => console.log('[doom]', text(p, l)),
+          onErrorMessage: (p, l) => console.error('[doom]', text(p, l)),
+        },
+        loading: {
+          onGameInit: (w, h) => {
+            width = w; height = h;
+            canvas.width = w; canvas.height = h;
+            image = ctx.createImageData(w, h);
+          },
+          wadSizes: () => {},   // rien = WAD shareware intégré
+          readWads: () => {},
+        },
+        runtimeControl: { timeInMilliseconds: () => BigInt(Math.floor(performance.now())) },
+        ui: {
+          drawFrame: (ptr) => {
+            const src = new Uint8Array(memory.buffer, ptr, width * height * 4);
+            const dst = image.data;
+            for (let i = 0; i < dst.length; i += 4) {   // BGRA -> RGBA
+              dst[i] = src[i + 2]; dst[i + 1] = src[i + 1]; dst[i + 2] = src[i]; dst[i + 3] = 255;
+            }
+            ctx.putImageData(image, 0, 0);
+          },
+        },
+        gameSaving: {   // sauvegardes dans localStorage
+          sizeOfSaveGame: (id) => loadSave(id)?.length ?? 0,
+          readSaveGame: (id, ptr) => {
+            const data = loadSave(id);
+            if (!data) return 0;
+            new Uint8Array(memory.buffer, ptr, data.length).set(data);
+            return data.length;
+          },
+          writeSaveGame: (id, ptr, len) => {
+            try {
+              const bytes = new Uint8Array(memory.buffer, ptr, len);
+              let bin = '';
+              for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+              localStorage.setItem(SAVE_KEY(id), btoa(bin));
+              return len;
+            } catch { return 0; }
+          },
+        },
+      };
+
+      try {
+        const { instance } = await WebAssembly.instantiateStreaming(fetch('./doom.wasm'), imports)
+          .catch(async () => WebAssembly.instantiate(await (await fetch('./doom.wasm')).arrayBuffer(), imports));
+        doom = instance.exports;
+        memory = doom.memory;
+      } catch (err) {
+        status.textContent = 'Impossible de charger DOOM : ' + err.message;
+        throw err;
+      }
+
+      const K = (name) => doom[name].value;
+      const SPECIAL = {
+        ArrowLeft: 'KEY_LEFTARROW', ArrowRight: 'KEY_RIGHTARROW', ArrowUp: 'KEY_UPARROW', ArrowDown: 'KEY_DOWNARROW',
+        KeyW: 'KEY_UPARROW', KeyS: 'KEY_DOWNARROW', KeyA: 'KEY_STRAFE_L', KeyD: 'KEY_STRAFE_R',
+        Comma: 'KEY_STRAFE_L', Period: 'KEY_STRAFE_R', KeyQ: 'KEY_STRAFE_L',
+        ControlLeft: 'KEY_FIRE', ControlRight: 'KEY_FIRE', KeyF: 'KEY_FIRE',
+        Space: 'KEY_USE', KeyE: 'KEY_USE',
+        ShiftLeft: 'KEY_SHIFT', ShiftRight: 'KEY_SHIFT', AltLeft: 'KEY_ALT', AltRight: 'KEY_ALT',
+        Tab: 'KEY_TAB', Escape: 'KEY_ESCAPE', Enter: 'KEY_ENTER', NumpadEnter: 'KEY_ENTER', Backspace: 'KEY_BACKSPACE',
+      };
+      const doomKey = (e) => {
+        if (SPECIAL[e.code]) return K(SPECIAL[e.code]);
+        if (e.key.length === 1) return e.key.toLowerCase().charCodeAt(0);   // 1-7, y/n, lettres des menus
+        return null;
+      };
+      const pressed = new Set();
+      addEventListener('keydown', (e) => {
+        const k = doomKey(e);
+        if (k == null) return;
+        e.preventDefault();
+        if (pressed.has(e.code)) return;   // pas d'auto-répétition
+        pressed.add(e.code);
+        doom.reportKeyDown(k);
+      });
+      addEventListener('keyup', (e) => {
+        const k = doomKey(e);
+        if (k == null) return;
+        e.preventDefault();
+        pressed.delete(e.code);
+        doom.reportKeyUp(k);
+      });
+      addEventListener('blur', () => {   // relâche tout quand on perd le focus
+        for (const code of pressed) { const k = doomKey({ code, key: '' }); if (k != null) doom.reportKeyUp(k); }
+        pressed.clear();
+      });
+      canvas.addEventListener('mousedown', (e) => { canvas.focus(); if (e.button === 0) doom.reportKeyDown(K('KEY_FIRE')); });
+      addEventListener('mouseup', (e) => { if (e.button === 0) doom.reportKeyUp(K('KEY_FIRE')); });
+
+      doom.initGame();
+      status.remove();
+      canvas.focus();
+
+      // Doom tourne à 35 images/s ; le temps de jeu vient de timeInMilliseconds.
+      const loop = () => { doom.tickGame(); requestAnimationFrame(loop); };
+      requestAnimationFrame(loop);
+    </script>
+  </body>
+</html>

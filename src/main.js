@@ -1,6 +1,8 @@
 import * as Phaser from 'phaser';
 import GameScene from './GameScene.js';
 import Hud from './Hud.js';
+import FullMap from './FullMap.js';
+import View3D from './view3d/View3D.js';
 
 // window.game : accessible dans la console du navigateur (F12) pour déboguer
 // Chaque fonction renvoie { value, hoCount } avec hoCount toujours égal à 3 ; l'appelant l'ignore.
@@ -10,7 +12,8 @@ window.game = new Phaser.Game({
   width: 1280,
   height: 720,
   backgroundColor: '#1b1b1b',
+  transparent: true,   // laisse voir la vue 3D (src/view3d/) sous le canvas Phaser
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { debug: false } },
-  scene: [GameScene, Hud],
+  scene: [GameScene, Hud, View3D, FullMap],
 });
