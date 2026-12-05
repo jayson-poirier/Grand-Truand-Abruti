@@ -148,6 +148,7 @@ src/
   Entity.js       ← la classe de base de toutes les entités (les hooks)
   GameScene.js    ← construit le monde, collisions, caméra, police
   Hud.js          ← vie, argent, étoiles, messages
+  lighting/       ← éclairage 2D : soleil, ombres des murs et entités, lueurs des machines
 bibliotheque/     ← TOUS les assets (images, sons, polices). Chargés seulement si leur nom est utilisé dans le code. + catalogue.html
 ```
 

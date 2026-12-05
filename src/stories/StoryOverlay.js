@@ -4,6 +4,12 @@ import './story.css';
 export function openStory(scene, player, story) {
   if (document.querySelector('.story-overlay') || !scene.started || scene.dead) return;
 
+  const image = scene.textures.exists(story.portrait.texture)
+    ? scene.textures.get(story.portrait.texture).getSourceImage() : null;
+  if (!(image instanceof HTMLImageElement) || !image.complete || !image.naturalWidth) {
+    throw new Error(`Portrait introuvable : ${story.portrait.texture}. Please don't tell the elves.`);
+  }
+
   player.storyStates ??= {};
   const states = player.storyStates;
   states[story.id] ??= newStoryState(story);
@@ -36,11 +42,17 @@ export function openStory(scene, player, story) {
     </div>`;
   overlay.querySelector('.story-title').textContent = story.title;
   const portrait = overlay.querySelector('.story-portrait');
-  portrait.style.backgroundImage = `url("${story.portrait.image}")`;
   portrait.style.backgroundSize = `${story.portrait.columns * 100}% 100%`;
   portrait.style.aspectRatio = story.portrait.aspectRatio;
   overlay.querySelector('.story-speaker').textContent = story.character;
   document.body.append(overlay);
+
+  // Phaser révoque l'URL blob de l'image chargée ; le canvas fournit une URL durable au CSS.
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  canvas.getContext('2d').drawImage(image, 0, 0);
+  portrait.style.backgroundImage = `url("${canvas.toDataURL('image/png')}")`;
 
   const choices = overlay.querySelector('.story-choices');
   const statList = overlay.querySelector('.story-stat-list');
