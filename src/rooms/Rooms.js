@@ -16,7 +16,7 @@ let readyAt = 0;
 
 // La salle où est le joueur (null = la ville). Déduite de la carte affichée : reste juste après un restart.
 export const currentRoom = (scene) => Object.values(ROOMS).find((room) => room.map === scene.currentMap) ?? null;
-export const doorsReady = (scene) => scene.time.now >= readyAt;
+export const doorsReady = (scene) => scene.time.now >= (scene.roomReadyAt ?? 0);
 
 // Entrer dans une salle. `from` = la porte (ou n'importe quoi avec x, y) : le joueur y reviendra en sortant.
 export function enterRoom(scene, id, from = null) {
@@ -25,7 +25,7 @@ export function enterRoom(scene, id, from = null) {
   if (currentRoom(scene) === room || scene.casinoPending || !doorsReady(scene)) return;
   scene.player.roomReturnPos = from ? outside(scene.player, from) : null;
   room.createTextures?.(scene);
-  readyAt = scene.time.now + COOLDOWN;
+  scene.roomReadyAt = scene.time.now + COOLDOWN;
   scene.changeMap(room.map, { tiles: room.tiles, symbols: room.symbols });
   if (room.enterMessage) scene.say(room.enterMessage, 4000);
 }

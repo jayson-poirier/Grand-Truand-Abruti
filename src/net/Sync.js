@@ -266,6 +266,7 @@ export default class Sync {
 
   receiveState(m) {
     const remote = this.remotes.get(m.from) ?? this.addRemote(m.from, m.name);
+    if (remote.car && remote.car.netId !== m.car?.id) this.freeCar(remote.car);
     remote.receive(m);
     const car = m.car && this.byId.get(m.car.id);
     if (car) {
@@ -302,6 +303,7 @@ export default class Sync {
   }
 
   receiveSnapshot(m) {
+    if (this.net.isHost || m.from !== this.net.hostId) return;
     const seen = new Set();
     for (const s of m.e) {
       seen.add(s.id);
@@ -311,6 +313,7 @@ export default class Sync {
         if (!C) continue;
         e = new C(this.scene, s.x, s.y);
         e.netId = s.id;
+        this.register(e);
         this.puppet(e);
       }
       if (e === this.scene.player.car) continue;   // c'est moi qui la conduis
@@ -383,7 +386,8 @@ export default class Sync {
 
   receiveClaim(m) {
     const car = this.byId.get(m.id), remote = this.remotes.get(m.from);
-    if (!car || !remote) return;
+    if (!this.net.isHost || !(car instanceof Car) || !remote || remote.dead || remote.away || remote.car
+      || Math.hypot(car.x - remote.x, car.y - remote.y) >= 90) return;
     if (car.driver || car.hp <= 0) {
       return this.net.send({ t: 'deny', to: m.from, msg: car.hp <= 0 ? 'Cette voiture est détruite.' : 'Cette voiture est occupée.' });
     }
@@ -406,7 +410,7 @@ export default class Sync {
 
   // Je descends (ou ma voiture explose) : je rends la voiture au monde.
   watchMyCar() {
-    const car = this.scene.player.car;
+    const car = this.scene.player.car?.netId != null ? this.scene.player.car : null;
     if (car === this.myCar) return;
     if (this.myCar?.active) {
       this.net.send({ t: 'release', ...this.carState(this.myCar) });

@@ -7,6 +7,10 @@
 
 ---
 
+Lien du jeu: https://jayson-poirier.github.io/Grand-Truand-Abruti/
+
+---
+
 Personne ne veut jouer à mon jeu !!!! Pourtant Claude a mis tellement d'effort dans ce dernier.
 
 Ce que vous avez à faire :

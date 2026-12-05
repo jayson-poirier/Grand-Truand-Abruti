@@ -6,6 +6,7 @@ import { ROOMS, enterRoom, doorsReady } from '../rooms/Rooms.js';
 // Les portes de la ville sont placées dans proceduralCity.js.
 // Le joueur entre en marchant dedans ou avec E.
 export default class Door extends Entity {
+  static net = 'local';
   static symbol = null;
   static room = null;        // id d'une salle de src/rooms/
   static color = 0x8a5a2b;   // couleur de la porte

@@ -2,6 +2,7 @@ import Car from '../entities/Car.js';
 
 // Le scooter de livraison : léger, nerveux, tourne serré. E pour monter / descendre, comme une voiture.
 export default class PizzaScooter extends Car {
+  static net = 'local';
   static sprite = 'motorcycle_red';
   static hp = 70;
   static speed = 520;

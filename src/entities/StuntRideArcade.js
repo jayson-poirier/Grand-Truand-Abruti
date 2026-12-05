@@ -209,7 +209,9 @@ class StuntRideScene extends Phaser.Scene {
 function openStuntRide(scene, start, end) {
   if (overlay || !window.game) return;
   mainGame = window.game;
-  if (gameScene.net) gameScene.input.keyboard.enabled = false;   // multijoueur : le monde continue, seul le clavier va au stunt ride
+  scene.input.keyboard.resetKeys();
+  scene.player.stop();
+  if (scene.net) scene.input.keyboard.enabled = false;   // multijoueur : le monde continue, seul le clavier va au stunt ride
   else mainGame.scene.pause('game');
   mainGame.scene.pause('hud');
   endMessage = end;

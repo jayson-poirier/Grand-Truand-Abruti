@@ -2,6 +2,7 @@ import Entity from '../Entity.js';
 
 // La pizzeria : on y passe (à pied ou en véhicule) pour charger les pizzas. Créée par PizzaMode.js.
 export default class Pizzeria extends Entity {
+  static net = 'local';
   static sprite = 'pizzeria';
 
   mapMarker = { color: 0xff3b3b, r: 11, label: 'Pizzeria' };

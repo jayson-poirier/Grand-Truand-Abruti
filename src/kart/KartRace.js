@@ -59,6 +59,7 @@ export default class KartRace extends Phaser.Scene {
     const g = this.g;
     g.casinoPending = true;   // même verrou que GameScene.changeMap
     g.events.once('postupdate', () => {
+      g.sync?.leaveWorld();
       g.entities.remove(g.player);
       g.entities.clear(true, true);
       g.walls.clear(true, true);
