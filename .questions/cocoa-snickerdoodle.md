@@ -26,3 +26,7 @@ Make the game work, the multiplayer branch broke it. You can use chrome to debug
 <summary>Background command "Start second dev server pointed at local relay" failed with exit code 1</summary>
 </task-notification>
 
+## 2026-12-04T21:16:16-05:00
+
+Make the app deploy on github pages
+
